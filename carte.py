@@ -965,7 +965,7 @@ textarea{width:100%;min-height:80px;border:1px solid #bec5c9;border-radius:8px;p
 .empty{text-align:center;color:var(--muted);padding:40px 10px;background:#fff;border:1px solid var(--line);border-radius:11px;margin-top:14px}
 .notice{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#183d31;color:#fff;padding:9px 16px;border-radius:7px;display:none}
 @media(max-width:640px){.rec{grid-template-columns:1fr}.count{margin-left:0}}
-@media (prefers-color-scheme:dark){body{background:#121517;color:#e4e7e9}header,.filters,.new,.rec,.empty{background:#1a1e21;border-color:#2c3337}select,input,textarea{background:#22272b;color:#e4e7e9;border-color:#3a4247}.songs span{background:#2e2d29;color:#cfcdc4}.sm{background:#3a3218;color:#f0dfa8}.sm b{color:#e6cf86}.btn.sub,.btn.danger{background:#22272b;border-color:#3a4247;color:#e4e7e9}}
+input[type=date],input[type=month]{font-size:15px;color:#202428;font-variant-numeric:tabular-nums}@media (prefers-color-scheme:dark){:root{color-scheme:dark}body{background:#121517;color:#e4e7e9}header,.filters,.new,.rec,.empty{background:#1a1e21;border-color:#2c3337}select,input,textarea,input[type=date],input[type=month]{background:#22272b;color:#f1f3f4;border-color:#4a535a}input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{filter:invert(1)}.songs span{background:#2e2d29;color:#cfcdc4}.sm{background:#3a3218;color:#f0dfa8}.sm b{color:#e6cf86}.btn.sub,.btn.danger{background:#22272b;border-color:#3a4247;color:#e4e7e9}}
 </style></head><body>
 <header><h1>レッスン記録（全員）</h1><a href="/admin">講師ホーム</a><a href="/kanto/admin/carte">生徒カルテ</a></header>
 <main>
