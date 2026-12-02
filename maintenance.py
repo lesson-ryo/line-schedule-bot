@@ -42,6 +42,7 @@ CARTE_KEYS = (
     "carte:material_history",
     "carte:attendance",
     "carte:tuition",
+    "carte:lesson_notes",
 )
 MAX_SNAPSHOTS = 14
 

@@ -1172,3 +1172,60 @@ def test_auto_assign_uses_price_table_lengths():
     r = assign.auto_assign(cands, votes, {}, {}, {"A": ["三人"], "B": ["三人"], "C": ["三人"], "D": ["二人"], "E": ["二人"]})
     lens = {s["name"]: s["length"] for s in r["schedule"]}
     assert lens["三人"] == 3 and lens["二人"] == 4
+
+
+def test_lesson_notes_teacher_and_student(client, monkeypatch):
+    http, storage, _ = client
+    import carte
+    import requests as req_mod
+    from lesson_operations import tenant_scope
+
+    monkeypatch.setattr(carte, "load_materials", lambda force=False, include_inactive=False: [
+        {"id": 1, "title": "Stand by me", "artist": "", "video": "", "active": True},
+        {"id": 2, "title": "カントリーロード", "artist": "", "video": "", "active": True},
+    ])
+
+    class FakeRes:
+        status_code = 200
+        def json(self):
+            return {"sub": "U1", "name": "山田"}
+    monkeypatch.setattr(req_mod, "post", lambda *a, **k: FakeRes())
+
+    with tenant_scope("kanto"):
+        storage.save_json("carte:members", [{"user_id": "U1", "display_name": "山田"}, {"user_id": "U2", "display_name": "佐藤"}])
+        storage.save_json("carte:progress", [
+            {"user_id": "U1", "material_id": 1, "lesson_done": True, "lesson_date": "2026-11-29", "status": "completed"},
+            {"user_id": "U1", "material_id": 2, "lesson_done": True, "lesson_date": "2026-11-22", "status": "completed"},
+        ])
+    with tenant_scope("kansai"):
+        storage.save_json("assignment", [{"day": "11/29(土)", "time": "10:00", "end": "11:00", "name": "山田",
+                                          "member_ids": ["U1"], "location": "吹田教室"}])
+
+    http.post("/admin/login", data={"password": "master-admin"})
+    assert "レッスン記録（全員）" in http.get("/kanto/admin/carte/notes").get_data(as_text=True)
+    r = http.post("/kanto/admin/carte/notes/save", json={"user_id": "U1", "date": "2026-11-29", "text": "ストローク練習"})
+    assert r.status_code == 200, r.get_json()
+    note = r.get_json()["note"]
+    assert note["songs"] == ["Stand by me"] and note["display_name"] == "山田"
+    assert "吹田教室" in note["place"]
+    http.post("/kanto/admin/carte/notes/save", json={"user_id": "U2", "date": "2026-11-28", "text": "佐藤さんの記録"})
+
+    data = http.get("/kanto/admin/carte/notes/data").get_json()
+    assert [n["date"] for n in data["notes"]] == ["2026-11-29", "2026-11-28"]
+
+    # 生徒は自分の記録だけ見えて、生徒さん用メモを書ける
+    me = http.post("/kanto/api/carte/me", json={"idToken": "x"}).get_json()
+    assert [n["text"] for n in me["lesson_notes"]] == ["ストローク練習"]
+    other = next(n for n in data["notes"] if n["user_id"] == "U2")
+    assert http.post("/kanto/api/carte/note/memo", json={"idToken": "x", "id": other["id"], "text": "x"}).status_code == 404
+    ok = http.post("/kanto/api/carte/note/memo", json={"idToken": "x", "id": note["id"], "text": "動画見ます"})
+    assert ok.status_code == 200
+    data = http.get("/kanto/admin/carte/notes/data").get_json()
+    assert data["notes"][0]["student_memo"] == "動画見ます"
+
+    # 編集しても生徒さん用メモは残る／削除できる
+    http.post("/kanto/admin/carte/notes/save", json={"id": note["id"], "user_id": "U1", "date": "2026-11-29", "text": "修正"})
+    data = http.get("/kanto/admin/carte/notes/data").get_json()
+    assert data["notes"][0]["text"] == "修正" and data["notes"][0]["student_memo"] == "動画見ます"
+    assert http.post("/kanto/admin/carte/notes/delete", json={"id": note["id"]}).status_code == 200
+    assert len(http.get("/kanto/admin/carte/notes/data").get_json()["notes"]) == 1
